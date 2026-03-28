@@ -1,0 +1,8 @@
+[workspace]
+members = [
+    "common",
+    "server",
+    "cli-client",
+    "gui-client",
+]
+resolver = "2"

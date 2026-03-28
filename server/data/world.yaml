@@ -1,0 +1,149 @@
+rooms:
+  square:
+    name: "Village Square"
+    description: "A bustling square with cobblestone paths."
+    exits:
+      west: "tavern"
+      east: "shop"
+      south: "garden"
+      north: "library"
+
+  tavern:
+    name: "The Rusty Mug"
+    description: "A cozy tavern filled with warmth and laughter."
+    exits:
+      north: "tower"
+      east: "square"
+  
+  tower:
+    name: "Adam Bedroom"
+    description: "A dangerous area where lives a evil spirit, who seak revenge on babyfoot"
+    exits:
+      east: "library"
+      south: "tavern"
+
+  library:
+    name: "Book of Alexandre"
+    description: "A list of book narrating his history on Presage"
+    exits:
+      west: "tower"
+      south: "square"
+
+  shop:
+    name: "General Store"
+    description: "Shelves lined with various goods and dusty potions."
+    exits:
+      west: "square"
+      south: "temple"
+
+  garden:
+    name: "Quiet Garden"
+    description: "A peaceful garden with a stone fountain and overgrown vines."
+    exits:
+      north: "square"
+      east: "temple"
+      south: "dungeon"
+
+  temple:
+    name: "Forgotten Temple"
+    description: "An ancient temple with crumbling pillars and flickering torches."
+    exits:
+      west: "garden"
+      north: "shop"
+
+  dungeon:
+    name: "Dark Dungeon"
+    description: "A cold underground passage echoing with distant growls."
+    exits:
+      north: "garden"
+
+items:
+  herbs:
+    name: "Healing Herbs"
+    description: "A bundle of fragrant herbs with healing properties."
+    obtainable: true
+    location: "garden"
+  
+  ale:
+    name: "Frothy Ale"
+    description: "A refreshing drink that restores energy."
+    obtainable: true
+    location: "tavern"
+
+  rusty_sword:
+    name: "Rusty Sword"
+    description: "An old blade, still sharp enough to fight."
+    obtainable: true
+    location: "dungeon"
+
+  ancient_tome:
+    name: "Ancient Tome"
+    description: "A dusty book filled with forgotten knowledge."
+    obtainable: true
+    location: "library"
+
+  fountain_statue:
+    name: "Stone Statue"
+    description: "A carved statue in the center of the fountain. Too heavy to move."
+    obtainable: false
+    location: "garden"
+
+npcs:
+  guard:
+    name: "Village Guard"
+    description: "A stern-looking guard watching over the square."
+    role: "dialogue"
+    dialogue: "Stay safe, traveler. The dungeon is dangerous."
+    location: "square"
+    hostile: false
+    stats:
+      hp: 20
+
+  merchant:
+    name: "Shop Keeper"
+    description: "A friendly merchant eager to trade."
+    role: "quest_giver"
+    dialogue: "Welcome! I need healing herbs from the garden. Can you help?"
+    location: "shop"
+    hostile: false
+    stats:
+      hp: 15
+
+  goblin:
+    name: "Dungeon Goblin"
+    description: "A snarling creature lurking in the shadows."
+    role: "enemy"
+    dialogue: "Grrrr!"
+    location: "dungeon"
+    hostile: true
+    stats:
+      hp: 30
+
+  priest:
+    name: "Temple Priest"
+    description: "A wise old priest tending the altar."
+    role: "quest_giver"
+    dialogue: "The ancient tome in the library holds secrets we need."
+    location: "temple"
+    hostile: false
+    stats:
+      hp: 10
+
+quests:
+  fetch_herbs:
+    name: "Herbal Remedy"
+    description: "Bring healing herbs to the merchant."
+    giver: "merchant"
+    objective: "herbs"
+    reward: "gold_coin"
+
+  recover_tome:
+    name: "Lost Knowledge"
+    description: "Retrieve the ancient tome for the temple priest."
+    giver: "priest"
+    objective: "ancient_tome"
+    reward: "blessing"
+
+
+
+
