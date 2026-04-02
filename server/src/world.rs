@@ -49,7 +49,7 @@ pub struct Npc {
 }
 
 pub fn load_world() -> Result<World, Box<dyn std::error::Error>> {
-    let file = std::fs::read_to_string("data/world.yaml")?;
+    let file = std::fs::read_to_string("server/data/world.yaml")?;
     let world: World = serde_yaml::from_str(&file)?;
     Ok(world)
 }
