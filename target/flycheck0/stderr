@@ -1,5 +1,5 @@
-   0.026584466s  INFO prepare_target{force=false package_id=tap-cli v0.1.0 (/home/paul/projects/TAP/cli-client) target="tap-cli"}: cargo::core::compiler::fingerprint: fingerprint error for tap-cli v0.1.0 (/home/paul/projects/TAP/cli-client)/Check { test: true }/TargetInner { name: "tap-cli", doc: true, ..: with_path("/home/paul/projects/TAP/cli-client/src/main.rs", Edition2021) }
-   0.026609109s  INFO prepare_target{force=false package_id=tap-cli v0.1.0 (/home/paul/projects/TAP/cli-client) target="tap-cli"}: cargo::core::compiler::fingerprint:     err: failed to read `/home/paul/projects/TAP/target/debug/.fingerprint/tap-cli-57bcb95cdc83efbd/test-bin-tap-cli`
+   0.023882026s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/odin/42/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint: fingerprint error for tap-gui v0.1.0 (/home/odin/42/TAP/gui-client)/Check { test: false }/TargetInner { name: "tap-gui", doc: true, ..: with_path("/home/odin/42/TAP/gui-client/src/main.rs", Edition2021) }
+   0.023897505s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/odin/42/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint:     err: failed to read `/home/odin/42/TAP/target/debug/.fingerprint/tap-gui-ce548ebeb69472fb/bin-tap-gui`
 
 Caused by:
     No such file or directory (os error 2)
@@ -20,121 +20,32 @@ Stack backtrace:
   12: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
   13: std::rt::lang_start::<()>::{closure#0}
   14: core::ops::function::impls::<impl core::ops::function::FnOnce<A> for &F>::call_once
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/core/src/ops/function.rs:287:21
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/core/src/ops/function.rs:290:21
   15: std::panicking::catch_unwind::do_call
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:581:40
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/panicking.rs:589:40
   16: std::panicking::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:544:19
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/panicking.rs:552:19
   17: std::panic::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panic.rs:359:14
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/panic.rs:359:14
   18: std::rt::lang_start_internal::{{closure}}
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/rt.rs:175:24
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/rt.rs:175:24
   19: std::panicking::catch_unwind::do_call
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:581:40
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/panicking.rs:589:40
   20: std::panicking::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:544:19
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/panicking.rs:552:19
   21: std::panic::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panic.rs:359:14
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/panic.rs:359:14
   22: std::rt::lang_start_internal
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/rt.rs:171:5
+             at /rustc/1159e78c4747b02ef996e55082b704c09b970588/library/std/src/rt.rs:171:5
   23: main
-  24: __libc_start_call_main
-             at ./csu/../sysdeps/nptl/libc_start_call_main.h:58:16
-  25: __libc_start_main_impl
-             at ./csu/../csu/libc-start.c:360:3
+  24: <unknown>
+  25: __libc_start_main
   26: <unknown>
-   0.077795018s  INFO prepare_target{force=false package_id=tap-common v0.1.0 (/home/paul/projects/TAP/common) target="tap_common"}: cargo::core::compiler::fingerprint: fingerprint error for tap-common v0.1.0 (/home/paul/projects/TAP/common)/Check { test: true }/TargetInner { name_inferred: true, ..: lib_target("tap_common", ["lib"], "/home/paul/projects/TAP/common/src/lib.rs", Edition2021) }
-   0.077809819s  INFO prepare_target{force=false package_id=tap-common v0.1.0 (/home/paul/projects/TAP/common) target="tap_common"}: cargo::core::compiler::fingerprint:     err: failed to read `/home/paul/projects/TAP/target/debug/.fingerprint/tap-common-ad1401346a8b9dd8/test-lib-tap_common`
-
-Caused by:
-    No such file or directory (os error 2)
-
-Stack backtrace:
-   0: cargo_util::paths::read_bytes
-   1: cargo_util::paths::read
-   2: cargo::core::compiler::fingerprint::_compare_old_fingerprint
-   3: cargo::core::compiler::fingerprint::prepare_target
-   4: cargo::core::compiler::compile
-   5: <cargo::core::compiler::build_runner::BuildRunner>::compile
-   6: cargo::ops::cargo_compile::compile_ws
-   7: cargo::ops::cargo_compile::compile_with_exec
-   8: cargo::ops::cargo_compile::compile
-   9: cargo::commands::check::exec
-  10: <cargo::cli::Exec>::exec
-  11: cargo::main
-  12: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
-  13: std::rt::lang_start::<()>::{closure#0}
-  14: core::ops::function::impls::<impl core::ops::function::FnOnce<A> for &F>::call_once
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/core/src/ops/function.rs:287:21
-  15: std::panicking::catch_unwind::do_call
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:581:40
-  16: std::panicking::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:544:19
-  17: std::panic::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panic.rs:359:14
-  18: std::rt::lang_start_internal::{{closure}}
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/rt.rs:175:24
-  19: std::panicking::catch_unwind::do_call
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:581:40
-  20: std::panicking::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:544:19
-  21: std::panic::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panic.rs:359:14
-  22: std::rt::lang_start_internal
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/rt.rs:171:5
-  23: main
-  24: __libc_start_call_main
-             at ./csu/../sysdeps/nptl/libc_start_call_main.h:58:16
-  25: __libc_start_main_impl
-             at ./csu/../csu/libc-start.c:360:3
-  26: <unknown>
-   0.077939503s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/paul/projects/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint: fingerprint error for tap-gui v0.1.0 (/home/paul/projects/TAP/gui-client)/Check { test: false }/TargetInner { name: "tap-gui", doc: true, ..: with_path("/home/paul/projects/TAP/gui-client/src/main.rs", Edition2021) }
-   0.077944494s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/paul/projects/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint:     err: failed to read `/home/paul/projects/TAP/target/debug/.fingerprint/tap-gui-ccb4da0d1d55b7f8/bin-tap-gui`
-
-Caused by:
-    No such file or directory (os error 2)
-
-Stack backtrace:
-   0: cargo_util::paths::read_bytes
-   1: cargo_util::paths::read
-   2: cargo::core::compiler::fingerprint::_compare_old_fingerprint
-   3: cargo::core::compiler::fingerprint::prepare_target
-   4: cargo::core::compiler::compile
-   5: <cargo::core::compiler::build_runner::BuildRunner>::compile
-   6: cargo::ops::cargo_compile::compile_ws
-   7: cargo::ops::cargo_compile::compile_with_exec
-   8: cargo::ops::cargo_compile::compile
-   9: cargo::commands::check::exec
-  10: <cargo::cli::Exec>::exec
-  11: cargo::main
-  12: std::sys::backtrace::__rust_begin_short_backtrace::<fn(), ()>
-  13: std::rt::lang_start::<()>::{closure#0}
-  14: core::ops::function::impls::<impl core::ops::function::FnOnce<A> for &F>::call_once
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/core/src/ops/function.rs:287:21
-  15: std::panicking::catch_unwind::do_call
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:581:40
-  16: std::panicking::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:544:19
-  17: std::panic::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panic.rs:359:14
-  18: std::rt::lang_start_internal::{{closure}}
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/rt.rs:175:24
-  19: std::panicking::catch_unwind::do_call
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:581:40
-  20: std::panicking::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panicking.rs:544:19
-  21: std::panic::catch_unwind
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/panic.rs:359:14
-  22: std::rt::lang_start_internal
-             at /rustc/e408947bfd200af42db322daf0fadfe7e26d3bd1/library/std/src/rt.rs:171:5
-  23: main
-  24: __libc_start_call_main
-             at ./csu/../sysdeps/nptl/libc_start_call_main.h:58:16
-  25: __libc_start_main_impl
-             at ./csu/../csu/libc-start.c:360:3
-  26: <unknown>
-    Checking tap-common v0.1.0 (/home/paul/projects/TAP/common)
-    Checking tap-cli v0.1.0 (/home/paul/projects/TAP/cli-client)
-    Checking tap-gui v0.1.0 (/home/paul/projects/TAP/gui-client)
+   0.030749946s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/odin/42/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint: stale: changed "/home/odin/42/TAP/gui-client/src/main.rs"
+   0.030756909s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/odin/42/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint:           (vs) "/home/odin/42/TAP/target/debug/.fingerprint/tap-gui-41b1580c195f0848/dep-test-bin-tap-gui"
+   0.030758923s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/odin/42/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint:                FileTime { seconds: 1775132680, nanos: 827171765 } < FileTime { seconds: 1775132686, nanos: 720477428 }
+   0.030784200s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/odin/42/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint: fingerprint dirty for tap-gui v0.1.0 (/home/odin/42/TAP/gui-client)/Check { test: true }/TargetInner { name: "tap-gui", doc: true, ..: with_path("/home/odin/42/TAP/gui-client/src/main.rs", Edition2021) }
+   0.030790963s  INFO prepare_target{force=false package_id=tap-gui v0.1.0 (/home/odin/42/TAP/gui-client) target="tap-gui"}: cargo::core::compiler::fingerprint:     dirty: FsStatusOutdated(StaleItem(ChangedFile { reference: "/home/odin/42/TAP/target/debug/.fingerprint/tap-gui-41b1580c195f0848/dep-test-bin-tap-gui", reference_mtime: FileTime { seconds: 1775132680, nanos: 827171765 }, stale: "/home/odin/42/TAP/gui-client/src/main.rs", stale_mtime: FileTime { seconds: 1775132686, nanos: 720477428 } }))
+    Checking tap-gui v0.1.0 (/home/odin/42/TAP/gui-client)
 error: could not compile `tap-gui` (bin "tap-gui") due to 1 previous error
 warning: build failed, waiting for other jobs to finish...
