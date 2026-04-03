@@ -8,3 +8,4 @@ pub use look::handle_look;
 pub use movement::handle_move;
 pub use status::handle_status;
 pub use items::handle_take;
+pub use items::handle_drop;

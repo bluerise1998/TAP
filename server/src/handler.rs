@@ -7,7 +7,7 @@ use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
 use tokio::sync::broadcast::Receiver;
 
-use crate::commands::{handle_inventory, handle_look, handle_move, handle_status, handle_take};
+use crate::commands::{handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take};
 use crate::connection::{read_line, send_response};
 use crate::event::{EventPresence, EventSender, RoomEvent, broadcast};
 use crate::player::{Player, SharedPlayers, remove_player};
@@ -44,6 +44,17 @@ async fn process_command(
             Command::Take(item) =>
             {
                 handle_take(
+                    shared_player,
+                    the_world,
+                    username,
+                    item,
+                    write_half,
+                )
+                .await
+            },
+            Command::Drop(item) =>
+            {
+                handle_drop(
                     shared_player,
                     the_world,
                     username,

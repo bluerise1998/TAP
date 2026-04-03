@@ -54,3 +54,38 @@ pub async fn handle_take(
     send_response(write_half, &format!("OK taken=item.{}\n", item_name)).await;
     true
 }
+
+pub async fn handle_drop(
+    shared_player: &SharedPlayers,
+    the_world: &Arc<RwLock<World>>,
+    username: &str,
+    item_name: String,
+    write_half: &mut WriteHalf<'_>,
+) -> bool 
+{
+    let mut player = shared_player.write().await;
+    let mut world = the_world.write().await;
+    let my_player = match player.get_mut(username)
+    {
+        Some(p) => p,
+        None => return true
+    };
+    if !my_player.items.iter().any(|i| *i == item_name)
+    {
+        send_response(write_half, "ERR 404 item not found\n").await;
+        return  true 
+    }
+    if let  Some(i) =  world.items.get_mut(&item_name)
+    {
+        i.location = my_player.room.clone();
+        my_player.items.retain(|item| item != &item_name);
+
+    }
+    send_response(write_half, &format!("OK dropped=item.{}\n", item_name)).await;
+    true
+}
+/* 
+.contains(&item_name) — returns true/false if the item is in the vec. Good for checking before you act.
+.position(|item| item == &item_name) — returns Some(index) with the position, or None. You can then use .remove(index) to delete just that one element.
+.iter().find(|item| ...) — returns a reference to the first match.
+*/
