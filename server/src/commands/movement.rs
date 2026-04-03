@@ -1,9 +1,8 @@
 use std::sync::Arc;
 use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
-
 use crate::connection::send_response;
-use crate::event::{EventSender, RoomEvent, broadcast};
+use crate::event::{EventSender, GameEvent, broadcast, EventPresence};
 use crate::player::SharedPlayers;
 use crate::world::World;
 
@@ -42,12 +41,20 @@ pub async fn handle_move(
         player.room = destination.clone();
         broadcast(
             &sender,
-            RoomEvent::leave(username.to_string(), current_room),
-        );
+            GameEvent::Presence {
+            username: username.to_string(),
+            room_id: current_room,
+            state: EventPresence::Leave,
+        });
         broadcast(
             &sender,
-            RoomEvent::enter(username.to_string(), player.room.clone()),
-        );
+            GameEvent::Presence {
+                username: username.to_string(),
+                room_id: player.room.clone(),
+                state: EventPresence::Enter,
+            },
+);
+
     }
 
     let text = format!("OK room=loc.{destination}\n");

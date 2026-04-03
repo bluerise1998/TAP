@@ -7,9 +7,9 @@ use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
 use tokio::sync::broadcast::Receiver;
 
-use crate::commands::{handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_talk, handle_who};
+use crate::commands::{handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_talk, handle_who, handle_chat};
 use crate::connection::{read_line, send_response};
-use crate::event::{EventPresence, EventSender, RoomEvent, broadcast};
+use crate::event::{EventPresence, EventSender, GameEvent, broadcast};
 use crate::player::{Player, SharedPlayers, remove_player};
 use crate::world::World;
 
@@ -72,6 +72,11 @@ async fn process_command(
                 handle_talk(&npc_name,
                      write_half, the_world, username, shared_player).await
             },
+            Command::Chat(chatscope, message) =>
+            {
+                handle_chat(username, shared_player,
+                    write_half, sender, chatscope, message).await
+            }
             _ => {
                 let response = Response::Err(400, "not implemented".to_string());
                 let text = format!("{response}");
@@ -131,13 +136,19 @@ async fn handle_disconnect(shared_player: &SharedPlayers, username: &str, sender
     };
     drop(player);
 
-    let event = RoomEvent::leave(username.to_string(), room);
+    let event = GameEvent::Presence 
+    {
+        username: username.to_string(),
+        room_id: room,
+        state: EventPresence::Leave,
+    };
+
     remove_player(shared_player.clone(), username).await;
     broadcast(sender, event);
 }
 
 async fn handle_room_event(
-    event: RoomEvent,
+    event: GameEvent,
     shared_player: &SharedPlayers,
     username: &str,
     write_half: &mut WriteHalf<'_>,
@@ -147,14 +158,35 @@ async fn handle_room_event(
         Some(p) => p,
         None => return,
     };
-
-    if my_player.room == event.room_id && event.username != username {
-        let msg = match event.state {
-            EventPresence::Enter => format!("EVT ROOM PRESENCE ENTER {}\n", event.username),
-            EventPresence::Leave => format!("EVT ROOM PRESENCE LEAVE {}\n", event.username),
-        };
-        send_response(write_half, &msg).await;
+    match event {
+    // u: who move ?, room_id: the room where the moove happen, state: if enter or leave the room
+    GameEvent::Presence { username: u, room_id, state } => {
+        if my_player.room == room_id && u != username {
+            let msg = match state {
+                EventPresence::Enter => format!("EVT ROOM PRESENCE ENTER {}\n", u),
+                EventPresence::Leave => format!("EVT ROOM PRESENCE LEAVE {}\n", u),
+            };
+            send_response(write_half, &msg).await;
+        }
     }
+    // u: the person who SENT the msg
+    // username: the player task is running who receive
+    GameEvent::ChatGlobal { username: u, message: message} => {
+        if u != username
+        {
+          let msg = format!("EVT GLOBAL CHAT {} {}\n", u, message);
+          send_response(write_half, &msg).await;  
+        }
+    }
+    GameEvent::ChatRoom { username: u, room_id, message } => {
+        if my_player.room == room_id && u != username
+        {
+            let msg = format!("EVT ROOM CHAT {} {}\n", u, message);
+            send_response(write_half, &msg).await;  
+        }
+    }
+}
+
 }
 
 pub async fn handle_client(
@@ -163,7 +195,7 @@ pub async fn handle_client(
     the_world: Arc<RwLock<World>>,
     shared_player: SharedPlayers,
     sender: EventSender,
-    mut receiver: Receiver<RoomEvent>,
+    mut receiver: Receiver<GameEvent>,
 ) {
     let _ = addr;
     let (read_half, mut write_half) = stream.split();

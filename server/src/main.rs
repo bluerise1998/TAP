@@ -10,7 +10,7 @@ use std::sync::Arc;
 use tokio::net::TcpListener;
 use tokio::sync::RwLock;
 
-use event::RoomEvent;
+use event::GameEvent;
 use handler::handle_client;
 use player::Player;
 use world::load_world;
@@ -25,7 +25,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let the_world = Arc::new(RwLock::new(world));
     let shared_players = Arc::new(RwLock::new(HashMap::<String, Player>::new()));
-    let (sender, _) = tokio::sync::broadcast::channel::<RoomEvent>(32);
+    let (sender, _) = tokio::sync::broadcast::channel::<GameEvent>(32);
 
     loop {
         let the_world = the_world.clone();

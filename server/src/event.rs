@@ -7,33 +7,21 @@ pub enum EventPresence {
 }
 
 #[derive(Clone)]
-pub struct RoomEvent {
-    pub username: String,
-    pub room_id: String,
-    pub state: EventPresence,
+pub enum GameEvent {
+    Presence { username: String,
+         room_id: String,
+          state: EventPresence },
+    ChatGlobal { username: String,
+         message: String },
+    ChatRoom { username: String,
+         room_id: String,
+          message: String },
 }
 
-impl RoomEvent {
-    pub fn enter(username: String, room_id: String) -> Self {
-        Self {
-            username,
-            room_id,
-            state: EventPresence::Enter,
-        }
-    }
 
-    pub fn leave(username: String, room_id: String) -> Self {
-        Self {
-            username,
-            room_id,
-            state: EventPresence::Leave,
-        }
-    }
-}
+pub type EventSender = Sender<GameEvent>;
 
-pub type EventSender = Sender<RoomEvent>;
-
-pub fn broadcast(sender: &EventSender, event: RoomEvent) {
+pub fn broadcast(sender: &EventSender, event: GameEvent) {
     if let Err(e) = sender.send(event) {
         println!("No receiver listening: {e}");
     }
