@@ -7,7 +7,7 @@ use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
 use tokio::sync::broadcast::Receiver;
 
-use crate::commands::{handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_who};
+use crate::commands::{handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_talk, handle_who};
 use crate::connection::{read_line, send_response};
 use crate::event::{EventPresence, EventSender, RoomEvent, broadcast};
 use crate::player::{Player, SharedPlayers, remove_player};
@@ -66,7 +66,12 @@ async fn process_command(
             Command::Who =>
             {
                 handle_who(shared_player, username, write_half).await
-            }
+            },
+            Command::Talk(npc_name) =>
+            {
+                handle_talk(&npc_name,
+                     write_half, the_world, username, shared_player).await
+            },
             _ => {
                 let response = Response::Err(400, "not implemented".to_string());
                 let text = format!("{response}");
