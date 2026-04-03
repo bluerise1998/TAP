@@ -1,13 +1,16 @@
 use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::sync::RwLock;
-
+use std::time::Instant;
 #[allow(dead_code)]
 pub struct Player {
     pub username: String,
     pub room: String,
     pub items: Vec<String>,
     pub hp: u32,
+    pub attack: u32,
+    pub last_command_time: Instant,
+    pub command_count: u32
 }
 
 impl Player {
@@ -17,6 +20,9 @@ impl Player {
             room: "square".to_string(),
             items: Vec::new(),
             hp: 100,
+            attack: 10,
+            last_command_time: Instant::now(),
+            command_count: 0
         }
     }
 }

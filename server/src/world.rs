@@ -45,7 +45,8 @@ pub struct Npc {
     pub dialogue: String,
     pub location: String,
     pub hostile: bool,
-    pub stats: HashMap<String, u32>,
+    pub hp: u32,
+    pub attack: u32
 }
 
 pub fn load_world() -> Result<World, Box<dyn std::error::Error>> {

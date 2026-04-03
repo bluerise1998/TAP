@@ -6,8 +6,8 @@ use tokio::net::TcpStream;
 use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
 use tokio::sync::broadcast::Receiver;
-
-use crate::commands::{handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_talk, handle_who, handle_chat};
+use std::time::{Instant, Duration};
+use crate::commands::{handle_attack, handle_chat, handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_talk, handle_who};
 use crate::connection::{read_line, send_response};
 use crate::event::{EventPresence, EventSender, GameEvent, broadcast};
 use crate::player::{Player, SharedPlayers, remove_player};
@@ -21,6 +21,27 @@ async fn process_command(
     username: &str,
     sender: EventSender,
 ) -> bool {
+    let mut players = shared_player.write().await;
+    let player = match players.get_mut(username)
+    {
+        Some(p) => p,
+        None => return true
+    };
+    if player.last_command_time.elapsed() > Duration::from_secs(5)
+    {
+        player.last_command_time = Instant::now();
+        player.command_count = 0;
+    }
+    else {
+        player.command_count += 1; 
+        if player.command_count > 20
+        {
+            tracing::warn!(player = %username, 
+                command = %player.command_count, "Potential command flooding detected"); 
+        }  
+    }
+    drop(players);
+    tracing::info!(player = %username, command = %line, "Command received");
     match parse_command(line) {
         Ok(command) => match command {
             Command::Look => handle_look(shared_player, the_world, username, write_half).await,
@@ -37,6 +58,7 @@ async fn process_command(
             }
             Command::Quit => {
                 send_response(write_half, "OK bye\n").await;
+                tracing::info!(player = %username, "Player quit");
                 false
             }
             Command::Status => handle_status(shared_player, username, write_half).await,
@@ -77,9 +99,15 @@ async fn process_command(
                 handle_chat(username, shared_player,
                     write_half, sender, chatscope, message).await
             }
+            Command::Attack(npc_name) =>
+            {
+                handle_attack(shared_player, the_world,
+                     username, npc_name, write_half, sender).await
+            }
             _ => {
                 let response = Response::Err(400, "not implemented".to_string());
                 let text = format!("{response}");
+                tracing::warn!(player = %username, command = %line, "Unimplemented command attempted");
                 if !send_response(write_half, &text).await {
                     return false;
                 }
@@ -88,6 +116,7 @@ async fn process_command(
             
         },
         Err(err) => {
+            tracing::warn!(player = %username, input = %line, error = %err, "Invalid command received");
             if !send_response(write_half, &err).await {
                 return false;
             }
@@ -111,6 +140,7 @@ async fn first_connect(
                 let mut access_player = shared_player.write().await;
                 if access_player.contains_key(&username) {
                     send_response(write_half, "ERR 201 NAME_IN_USE\n").await;
+                    tracing::warn!(player = %username, "Connection rejected: name already in use");
                     continue;
                 }
                 access_player.insert(username.clone(), Player::new(username.clone()));
@@ -128,7 +158,8 @@ async fn first_connect(
     }
 }
 
-async fn handle_disconnect(shared_player: &SharedPlayers, username: &str, sender: &EventSender) {
+async fn handle_disconnect(shared_player: &SharedPlayers, username: &str,
+     sender: &EventSender, addr: SocketAddr) {
     let player = shared_player.read().await;
     let room = match player.get(username) {
         Some(p) => p.room.clone(),
@@ -139,10 +170,10 @@ async fn handle_disconnect(shared_player: &SharedPlayers, username: &str, sender
     let event = GameEvent::Presence 
     {
         username: username.to_string(),
-        room_id: room,
+        room_id: room.clone(),
         state: EventPresence::Leave,
     };
-
+    tracing::info!(player = %username,addr = %addr, room = %room, "Player disconnected");
     remove_player(shared_player.clone(), username).await;
     broadcast(sender, event);
 }
@@ -171,10 +202,10 @@ async fn handle_room_event(
     }
     // u: the person who SENT the msg
     // username: the player task is running who receive
-    GameEvent::ChatGlobal { username: u, message: message} => {
+    GameEvent::ChatGlobal { username: u, message: messages} => {
         if u != username
         {
-          let msg = format!("EVT GLOBAL CHAT {} {}\n", u, message);
+          let msg = format!("EVT GLOBAL CHAT {} {}\n", u, messages);
           send_response(write_half, &msg).await;  
         }
     }
@@ -197,13 +228,12 @@ pub async fn handle_client(
     sender: EventSender,
     mut receiver: Receiver<GameEvent>,
 ) {
-    let _ = addr;
     let (read_half, mut write_half) = stream.split();
 
     if !send_response(&mut write_half, "OK hello proto=1\n").await {
         return;
     }
-
+    tracing::info!(ip = %addr, "New client connection established");
     let mut reader = BufReader::new(read_half);
     let mut line = String::new();
 
@@ -212,16 +242,17 @@ pub async fn handle_client(
             Some(name) => name,
             None => return,
         };
+    tracing::info!(ip = %addr, player = %username, "Player connected");
 
     loop {
         tokio::select! {
             read_success = read_line(&mut line, &mut reader) => {
                 if !read_success {
-                    handle_disconnect(&shared_player, &username, &sender).await;
+                    handle_disconnect(&shared_player, &username, &sender, addr).await;
                     return;
                 }
                 if !process_command(&line, &mut write_half, &the_world, &shared_player, &username, sender.clone()).await {
-                    handle_disconnect(&shared_player, &username, &sender).await;
+                    handle_disconnect(&shared_player, &username, &sender, addr).await;
                     return;
                 }
             }

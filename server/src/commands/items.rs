@@ -51,6 +51,8 @@ pub async fn handle_take(
         }
         return true;  
     }
+    tracing::info!(player = %username, item = %item_name, "Item taken from room");
+
     send_response(write_half, &format!("OK taken=item.{}\n", item_name)).await;
     true
 }
@@ -81,6 +83,7 @@ pub async fn handle_drop(
         my_player.items.retain(|item| item != &item_name);
 
     }
+    tracing::info!(player = %username, item = %item_name, "Item dropped in room");
     send_response(write_half, &format!("OK dropped=item.{}\n", item_name)).await;
     true
 }

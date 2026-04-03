@@ -43,7 +43,7 @@ pub async fn handle_move(
             &sender,
             GameEvent::Presence {
             username: username.to_string(),
-            room_id: current_room,
+            room_id: current_room.clone(),
             state: EventPresence::Leave,
         });
         broadcast(
@@ -58,5 +58,6 @@ pub async fn handle_move(
     }
 
     let text = format!("OK room=loc.{destination}\n");
+    tracing::info!(player = %username, from = %current_room, to = %destination, "Player moved");
     send_response(write_half, &text).await
 }

@@ -17,6 +17,7 @@ use world::load_world;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    tracing_subscriber::fmt().json().with_max_level(tracing::Level::INFO).init();
     let world = load_world()?;
     println!("World loaded: {} rooms", world.rooms.len());
 
