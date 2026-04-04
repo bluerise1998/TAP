@@ -6,3 +6,5 @@ edition = "2021"
 [dependencies]
 tap-common = { path = "../common" }
 tokio = { version = "1", features = ["full"] }
+eframe = "0.34.1"
+
