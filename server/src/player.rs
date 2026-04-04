@@ -10,7 +10,8 @@ pub struct Player {
     pub hp: u32,
     pub attack: u32,
     pub last_command_time: Instant,
-    pub command_count: u32
+    pub command_count: u32,
+    pub quest: HashMap<String, String>
 }
 
 impl Player {
@@ -22,7 +23,8 @@ impl Player {
             hp: 100,
             attack: 10,
             last_command_time: Instant::now(),
-            command_count: 0
+            command_count: 0,
+            quest: HashMap::new()
         }
     }
 }

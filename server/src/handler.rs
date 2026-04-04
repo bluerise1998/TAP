@@ -7,7 +7,7 @@ use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
 use tokio::sync::broadcast::Receiver;
 use std::time::{Instant, Duration};
-use crate::commands::{handle_attack, handle_chat, handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_talk, handle_who};
+use crate::commands::{handle_attack, handle_chat, handle_drop, handle_inventory, handle_look, handle_move, handle_quests, handle_status, handle_take, handle_talk, handle_who};
 use crate::connection::{read_line, send_response};
 use crate::event::{EventPresence, EventSender, GameEvent, broadcast};
 use crate::player::{Player, SharedPlayers, remove_player};
@@ -103,7 +103,8 @@ async fn process_command(
             {
                 handle_attack(shared_player, the_world,
                      username, npc_name, write_half, sender).await
-            }
+            },
+            Command::Quests => handle_quests(shared_player, username, write_half).await,
             _ => {
                 let response = Response::Err(400, "not implemented".to_string());
                 let text = format!("{response}");

@@ -96,8 +96,8 @@ npcs:
     dialogue: "Stay safe, traveler. The dungeon is dangerous."
     location: "square"
     hostile: false
-    stats:
-      hp: 20
+    hp: 20
+    attack: 5
 
   merchant:
     name: "Shop Keeper"
@@ -106,8 +106,8 @@ npcs:
     dialogue: "Welcome! I need healing herbs from the garden. Can you help?"
     location: "shop"
     hostile: false
-    stats:
-      hp: 15
+    hp: 15
+    attack: 2
 
   goblin:
     name: "Dungeon Goblin"
@@ -116,8 +116,8 @@ npcs:
     dialogue: "Grrrr!"
     location: "dungeon"
     hostile: true
-    stats:
-      hp: 30
+    hp: 30
+    attack: 10
 
   priest:
     name: "Temple Priest"
@@ -126,8 +126,8 @@ npcs:
     dialogue: "The ancient tome in the library holds secrets we need."
     location: "temple"
     hostile: false
-    stats:
-      hp: 10
+    hp: 10
+    attack: 2
 
 quests:
   fetch_herbs:
@@ -143,7 +143,3 @@ quests:
     giver: "priest"
     objective: "ancient_tome"
     reward: "blessing"
-
-
-
-
