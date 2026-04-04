@@ -19,3 +19,4 @@ pub use talk::handle_talk;
 pub use chat::handle_chat;
 pub use attack::handle_attack;
 pub use quests::handle_quests;
+pub use quests::handle_quest;
