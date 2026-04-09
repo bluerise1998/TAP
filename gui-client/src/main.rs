@@ -22,7 +22,8 @@ impl eframe::App for TapGui
             }
         }
 
-        if !self.connected {
+        if !self.connected 
+        {
             // --- CONNECT SCREEN ---
             ui.label("Server address:");
             ui.text_edit_singleline(&mut self.server_adress);
@@ -37,8 +38,11 @@ impl eframe::App for TapGui
                 self.msg_receiver = Some(msg_receiver);
                 let server = self.server_adress.clone();
                 let username = self.username.clone();
-                std::thread::spawn(move || {
-                    let mut stream = match std::net::TcpStream::connect(&server) {
+                std::thread::spawn(move || 
+                {
+                    let mut stream = 
+                    match std::net::TcpStream::connect(&server)
+                    {
                         Ok(s) => s,
                         Err(e) => {
                             msg_sender.send(format!("Connection failed: {}", e)).ok();
@@ -51,11 +55,13 @@ impl eframe::App for TapGui
                     // Set read timeout so we don't block forever
                     stream.set_read_timeout(
                         Some(std::time::Duration::from_millis(50))).ok();
-                    let mut reader = BufReader::new(stream.try_clone().unwrap());
+                    let mut reader = 
+                    BufReader::new(stream.try_clone().unwrap());
                     let mut line_buf = String::new();
                     loop {
                         // Check if GUI sent commands -> send to server
-                        while let Ok(cmd) = cmd_receiver.try_recv() {
+                        while let Ok(cmd) = cmd_receiver.try_recv() 
+                        {
                             stream.write_all(
                                 format!("{}\n", cmd).as_bytes()).ok();
                         }
