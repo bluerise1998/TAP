@@ -8,16 +8,38 @@ pub enum EventPresence {
 
 #[derive(Clone)]
 pub enum GameEvent {
-    Presence { username: String,
-         room_id: String,
-          state: EventPresence },
-    ChatGlobal { username: String,
-         message: String },
-    ChatRoom { username: String,
-         room_id: String,
-          message: String },
+    Presence {
+        username: String,
+        room_id: String,
+        state: EventPresence,
+    },
+    ChatGlobal {
+        username: String,
+        message: String,
+    },
+    ChatRoom {
+        username: String,
+        room_id: String,
+        message: String,
+    },
+    GroupInvite {
+        leader: String,
+        target: String,
+    },
+    GroupJoin {
+        group_id: String,
+        username: String,
+    },
+    GroupLeave {
+        group_id: String,
+        username: String,
+    },
+    ChatGroup {
+        group_id: String,
+        username: String,
+        message: String,
+    },
 }
-
 
 pub type EventSender = Sender<GameEvent>;
 

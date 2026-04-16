@@ -1,17 +1,20 @@
+use crate::commands::{
+    handle_attack, handle_chat, handle_drop, handle_group, handle_inventory, handle_look,
+    handle_move, handle_quest, handle_quests, handle_status, handle_take, handle_talk, handle_who,
+};
+use crate::connection::{read_line, send_response};
+use crate::event::{EventPresence, EventSender, GameEvent, broadcast};
+use crate::player::{Player, SharedPlayers, remove_player};
+use crate::world::World;
 use std::net::SocketAddr;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 use tap_common::{Command, Response, parse_command};
 use tokio::io::BufReader;
 use tokio::net::TcpStream;
 use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
 use tokio::sync::broadcast::Receiver;
-use std::time::{Instant, Duration};
-use crate::commands::{handle_quest, handle_quests, handle_attack, handle_chat, handle_drop, handle_inventory, handle_look, handle_move, handle_status, handle_take, handle_talk, handle_who};
-use crate::connection::{read_line, send_response};
-use crate::event::{EventPresence, EventSender, GameEvent, broadcast};
-use crate::player::{Player, SharedPlayers, remove_player};
-use crate::world::World;
 
 async fn process_command(
     line: &str,
@@ -22,23 +25,19 @@ async fn process_command(
     sender: EventSender,
 ) -> bool {
     let mut players = shared_player.write().await;
-    let player = match players.get_mut(username)
-    {
+    let player = match players.get_mut(username) {
         Some(p) => p,
-        None => return true
+        None => return true,
     };
-    if player.last_command_time.elapsed() > Duration::from_secs(5)
-    {
+    if player.last_command_time.elapsed() > Duration::from_secs(5) {
         player.last_command_time = Instant::now();
         player.command_count = 0;
-    }
-    else {
-        player.command_count += 1; 
-        if player.command_count > 20
-        {
-            tracing::warn!(player = %username, 
-                command = %player.command_count, "Potential command flooding detected"); 
-        }  
+    } else {
+        player.command_count += 1;
+        if player.command_count > 20 {
+            tracing::warn!(player = %username,
+                command = %player.command_count, "Potential command flooding detected");
+        }
     }
     drop(players);
     tracing::info!(player = %username, command = %line, "Command received");
@@ -63,51 +62,45 @@ async fn process_command(
             }
             Command::Status => handle_status(shared_player, username, write_half).await,
             Command::Inventory => handle_inventory(shared_player, username, write_half).await,
-            Command::Take(item) =>
-            {
-                handle_take(
-                    shared_player,
-                    the_world,
-                    username,
-                    item,
-                    write_half,
-                )
-                .await
-            },
-            Command::Drop(item) =>
-            {
-                handle_drop(
-                    shared_player,
-                    the_world,
-                    username,
-                    item,
-                    write_half,
-                )
-                .await
-            },
-            Command::Who =>
-            {
-                handle_who(shared_player, username, write_half).await
-            },
-            Command::Talk(npc_name) =>
-            {
-                handle_talk(&npc_name,
-                     write_half, the_world, username, shared_player).await
-            },
-            Command::Chat(chatscope, message) =>
-            {
-                handle_chat(username, shared_player,
-                    write_half, sender, chatscope, message).await
+            Command::Take(item) => {
+                handle_take(shared_player, the_world, username, item, write_half).await
             }
-            Command::Attack(npc_name) =>
-            {
-                handle_attack(shared_player, the_world,
-                     username, npc_name, write_half, sender).await
-            },
-            Command::Quests => 
-            handle_quests(shared_player, username, write_half).await,
-            Command::Quest(npc_name) => 
-            handle_quest(shared_player, username, write_half, the_world, npc_name).await,
+            Command::Drop(item) => {
+                handle_drop(shared_player, the_world, username, item, write_half).await
+            }
+            Command::Who => handle_who(shared_player, username, write_half).await,
+            Command::Talk(npc_name) => {
+                handle_talk(&npc_name, write_half, the_world, username, shared_player).await
+            }
+            Command::Chat(chatscope, message) => {
+                handle_chat(
+                    username,
+                    shared_player,
+                    write_half,
+                    sender,
+                    chatscope,
+                    message,
+                )
+                .await
+            }
+            Command::Attack(npc_name) => {
+                handle_attack(
+                    shared_player,
+                    the_world,
+                    username,
+                    npc_name,
+                    write_half,
+                    sender,
+                )
+                .await
+            }
+            Command::Quests => handle_quests(shared_player, username, write_half).await,
+            Command::Quest(npc_name) => {
+                handle_quest(shared_player, username, write_half, the_world, npc_name).await
+            }
+            Command::Group(action) => {
+                handle_group(shared_player, username, write_half, sender, action).await
+            }
             _ => {
                 let response = Response::Err(400, "not implemented".to_string());
                 let text = format!("{response}");
@@ -117,7 +110,6 @@ async fn process_command(
                 }
                 true
             }
-            
         },
         Err(err) => {
             tracing::warn!(player = %username, input = %line, error = %err, "Invalid command received");
@@ -162,8 +154,12 @@ async fn first_connect(
     }
 }
 
-async fn handle_disconnect(shared_player: &SharedPlayers, username: &str,
-     sender: &EventSender, addr: SocketAddr) {
+async fn handle_disconnect(
+    shared_player: &SharedPlayers,
+    username: &str,
+    sender: &EventSender,
+    addr: SocketAddr,
+) {
     let player = shared_player.read().await;
     let room = match player.get(username) {
         Some(p) => p.room.clone(),
@@ -171,8 +167,7 @@ async fn handle_disconnect(shared_player: &SharedPlayers, username: &str,
     };
     drop(player);
 
-    let event = GameEvent::Presence 
-    {
+    let event = GameEvent::Presence {
         username: username.to_string(),
         room_id: room.clone(),
         state: EventPresence::Leave,
@@ -194,34 +189,76 @@ async fn handle_room_event(
         None => return,
     };
     match event {
-    // u: who move ?, room_id: the room where the moove happen, state: if enter or leave the room
-    GameEvent::Presence { username: u, room_id, state } => {
-        if my_player.room == room_id && u != username {
-            let msg = match state {
-                EventPresence::Enter => format!("EVT ROOM PRESENCE ENTER {}\n", u),
-                EventPresence::Leave => format!("EVT ROOM PRESENCE LEAVE {}\n", u),
-            };
-            send_response(write_half, &msg).await;
+        // u: who move ?, room_id: the room where the moove happen, state: if enter or leave the room
+        GameEvent::Presence {
+            username: u,
+            room_id,
+            state,
+        } => {
+            if my_player.room == room_id && u != username {
+                let msg = match state {
+                    EventPresence::Enter => format!("EVT ROOM PRESENCE ENTER {}\n", u),
+                    EventPresence::Leave => format!("EVT ROOM PRESENCE LEAVE {}\n", u),
+                };
+                send_response(write_half, &msg).await;
+            }
+        }
+        // u: the person who SENT the msg
+        // username: the player task is running who receive
+        GameEvent::ChatGlobal {
+            username: u,
+            message: messages,
+        } => {
+            if u != username {
+                let msg = format!("EVT GLOBAL CHAT {} {}\n", u, messages);
+                send_response(write_half, &msg).await;
+            }
+        }
+        GameEvent::ChatRoom {
+            username: u,
+            room_id,
+            message,
+        } => {
+            if my_player.room == room_id && u != username {
+                let msg = format!("EVT ROOM CHAT {} {}\n", u, message);
+                send_response(write_half, &msg).await;
+            }
+        }
+        GameEvent::GroupInvite { leader, target } => {
+            if target == username {
+                let msg = format!("EVT GROUP INVITE {leader}\n");
+                send_response(write_half, &msg).await;
+            }
+        }
+        GameEvent::GroupJoin {
+            group_id,
+            username: u,
+        } => {
+            if my_player.group_id.as_deref() == Some(group_id.as_str()) && u != username {
+                let msg = format!("EVT GROUP JOIN {u}\n");
+                send_response(write_half, &msg).await;
+            }
+        }
+        GameEvent::GroupLeave {
+            group_id,
+            username: u,
+        } => {
+            if my_player.group_id.as_deref() == Some(group_id.as_str()) && u != username {
+                let msg = format!("EVT GROUP LEAVE {u}\n");
+                send_response(write_half, &msg).await;
+            }
+        }
+        GameEvent::ChatGroup {
+            group_id,
+            username: u,
+            message,
+        } => {
+            if my_player.group_id.as_deref() == Some(group_id.as_str()) && u != username {
+                let msg = format!("EVT GROUP CHAT {} {}\n", u, message);
+                send_response(write_half, &msg).await;
+            }
         }
     }
-    // u: the person who SENT the msg
-    // username: the player task is running who receive
-    GameEvent::ChatGlobal { username: u, message: messages} => {
-        if u != username
-        {
-          let msg = format!("EVT GLOBAL CHAT {} {}\n", u, messages);
-          send_response(write_half, &msg).await;  
-        }
-    }
-    GameEvent::ChatRoom { username: u, room_id, message } => {
-        if my_player.room == room_id && u != username
-        {
-            let msg = format!("EVT ROOM CHAT {} {}\n", u, message);
-            send_response(write_half, &msg).await;  
-        }
-    }
-}
-
 }
 
 pub async fn handle_client(

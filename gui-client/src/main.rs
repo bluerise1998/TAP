@@ -1,7 +1,6 @@
-use std::io::{Write, BufRead, BufReader};
+use std::io::{BufRead, BufReader, Write};
 
-struct TapGui
-{
+struct TapGui {
     server_adress: String,
     username: String,
     connected: bool,
@@ -11,10 +10,8 @@ struct TapGui
     msg_receiver: Option<std::sync::mpsc::Receiver<String>>,
 }
 
-impl eframe::App for TapGui
-{
-    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame)
-    {
+impl eframe::App for TapGui {
+    fn ui(&mut self, ui: &mut eframe::egui::Ui, _frame: &mut eframe::Frame) {
         // Check for new messages from server
         if let Some(receiver) = &self.msg_receiver {
             while let Ok(msg) = receiver.try_recv() {
@@ -22,27 +19,21 @@ impl eframe::App for TapGui
             }
         }
 
-        if !self.connected 
-        {
+        if !self.connected {
             // --- CONNECT SCREEN ---
             ui.label("Server address:");
             ui.text_edit_singleline(&mut self.server_adress);
             ui.label("Username:");
             ui.text_edit_singleline(&mut self.username);
             if ui.button("Connect").clicked() {
-                let (cmd_sender, cmd_receiver) =
-                    std::sync::mpsc::channel();
-                let (msg_sender, msg_receiver) =
-                    std::sync::mpsc::channel();
+                let (cmd_sender, cmd_receiver) = std::sync::mpsc::channel();
+                let (msg_sender, msg_receiver) = std::sync::mpsc::channel();
                 self.cmd_sender = Some(cmd_sender);
                 self.msg_receiver = Some(msg_receiver);
                 let server = self.server_adress.clone();
                 let username = self.username.clone();
-                std::thread::spawn(move || 
-                {
-                    let mut stream = 
-                    match std::net::TcpStream::connect(&server)
-                    {
+                std::thread::spawn(move || {
+                    let mut stream = match std::net::TcpStream::connect(&server) {
                         Ok(s) => s,
                         Err(e) => {
                             msg_sender.send(format!("Connection failed: {}", e)).ok();
@@ -50,20 +41,19 @@ impl eframe::App for TapGui
                         }
                     };
                     // Send CONNECT command
-                    stream.write_all(
-                        format!("CONNECT {}\n", username).as_bytes()).unwrap();
+                    stream
+                        .write_all(format!("CONNECT {}\n", username).as_bytes())
+                        .unwrap();
                     // Set read timeout so we don't block forever
-                    stream.set_read_timeout(
-                        Some(std::time::Duration::from_millis(50))).ok();
-                    let mut reader = 
-                    BufReader::new(stream.try_clone().unwrap());
+                    stream
+                        .set_read_timeout(Some(std::time::Duration::from_millis(50)))
+                        .ok();
+                    let mut reader = BufReader::new(stream.try_clone().unwrap());
                     let mut line_buf = String::new();
                     loop {
                         // Check if GUI sent commands -> send to server
-                        while let Ok(cmd) = cmd_receiver.try_recv() 
-                        {
-                            stream.write_all(
-                                format!("{}\n", cmd).as_bytes()).ok();
+                        while let Ok(cmd) = cmd_receiver.try_recv() {
+                            stream.write_all(format!("{}\n", cmd).as_bytes()).ok();
                         }
                         // Try to read a line from server (times out after 50ms)
                         line_buf.clear();
@@ -79,7 +69,7 @@ impl eframe::App for TapGui
                             }
                             Err(ref e)
                                 if e.kind() == std::io::ErrorKind::WouldBlock
-                                || e.kind() == std::io::ErrorKind::TimedOut =>
+                                    || e.kind() == std::io::ErrorKind::TimedOut =>
                             {
                                 // No data yet, just loop back and check commands
                             }
@@ -110,8 +100,7 @@ impl eframe::App for TapGui
                 {
                     if let Some(sender) = &self.cmd_sender {
                         sender.send(self.command_input.clone()).ok();
-                        self.message_log.push(
-                            format!("> {}", self.command_input));
+                        self.message_log.push(format!("> {}", self.command_input));
                         self.command_input.clear();
                     }
                 }
@@ -120,8 +109,7 @@ impl eframe::App for TapGui
     }
 }
 
-fn main()
-{
+fn main() {
     eframe::run_native(
         "TAP Client",
         eframe::NativeOptions::default(),

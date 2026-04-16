@@ -1,10 +1,10 @@
+use crate::connection::send_response;
+use crate::event::{EventPresence, EventSender, GameEvent, broadcast};
+use crate::player::SharedPlayers;
+use crate::world::World;
 use std::sync::Arc;
 use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
-use crate::connection::send_response;
-use crate::event::{EventSender, GameEvent, broadcast, EventPresence};
-use crate::player::SharedPlayers;
-use crate::world::World;
 
 pub async fn handle_move(
     shared_player: &SharedPlayers,
@@ -42,10 +42,11 @@ pub async fn handle_move(
         broadcast(
             &sender,
             GameEvent::Presence {
-            username: username.to_string(),
-            room_id: current_room.clone(),
-            state: EventPresence::Leave,
-        });
+                username: username.to_string(),
+                room_id: current_room.clone(),
+                state: EventPresence::Leave,
+            },
+        );
         broadcast(
             &sender,
             GameEvent::Presence {
@@ -53,8 +54,7 @@ pub async fn handle_move(
                 room_id: player.room.clone(),
                 state: EventPresence::Enter,
             },
-);
-
+        );
     }
 
     let text = format!("OK room=loc.{destination}\n");

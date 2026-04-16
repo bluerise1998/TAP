@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::Arc;
-use tokio::sync::RwLock;
 use std::time::Instant;
+use tokio::sync::RwLock;
 #[allow(dead_code)]
 pub struct Player {
     pub username: String,
@@ -11,7 +11,8 @@ pub struct Player {
     pub attack: u32,
     pub last_command_time: Instant,
     pub command_count: u32,
-    pub quest: HashMap<String, String>
+    pub quest: HashMap<String, String>,
+    pub group_id: Option<String>,
 }
 
 impl Player {
@@ -24,7 +25,8 @@ impl Player {
             attack: 10,
             last_command_time: Instant::now(),
             command_count: 0,
-            quest: HashMap::new()
+            quest: HashMap::new(),
+            group_id: None,
         }
     }
 }

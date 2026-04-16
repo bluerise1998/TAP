@@ -1,0 +1,18 @@
+#:schema https://dystroy.org/bacon/.bacon.schema.json
+
+env.CARGO_TERM_COLOR = "always"
+
+[jobs.run-server]
+command = ["cargo", "run", "-p", "tap-server", "--bin", "tap-server"]
+watch = [
+    "server/src",
+    "server/world.yaml",
+    "server/Cargo.toml",
+    "common/src",
+    "common/Cargo.toml",
+    "Cargo.toml",
+]
+need_stdout = true
+allow_warnings = true
+background = false
+on_change_strategy = "kill_then_restart"

@@ -46,7 +46,7 @@ pub struct Npc {
     pub location: String,
     pub hostile: bool,
     pub hp: u32,
-    pub attack: u32
+    pub attack: u32,
 }
 
 pub fn load_world() -> Result<World, Box<dyn std::error::Error>> {
