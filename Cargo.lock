@@ -3162,9 +3162,12 @@ version = "0.1.0"
 dependencies = [
  "clap",
  "crossterm",
- "tap-common",
- "tokio",
+ "tap-client-core",
 ]
+
+[[package]]
+name = "tap-client-core"
+version = "0.1.0"
 
 [[package]]
 name = "tap-common"
@@ -3175,8 +3178,7 @@ name = "tap-gui"
 version = "0.1.0"
 dependencies = [
  "eframe",
- "tap-common",
- "tokio",
+ "tap-client-core",
 ]
 
 [[package]]

@@ -21,8 +21,14 @@ impl Connection {
 
     pub fn read_line(&mut self) -> std::io::Result<String> {
         let mut line = String::new();
-        self.reader.read_line(&mut line)?;
-        Ok(line)
+        match self.reader.read_line(&mut line) {
+            Ok(0) => Err(std::io::Error::new(
+                std::io::ErrorKind::UnexpectedEof,
+                "Server disconnected",
+            )),
+            Ok(_) => Ok(trim_line(&line)),
+            Err(e) => Err(e),
+        }
     }
 
     pub fn read_line_nonblocking(&mut self) -> std::io::Result<Option<String>> {
@@ -34,7 +40,7 @@ impl Connection {
                 std::io::ErrorKind::UnexpectedEof,
                 "Server disconnected",
             )),
-            Ok(_) => Ok(Some(line)),
+            Ok(_) => Ok(Some(trim_line(&line))),
             Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => Ok(None),
             Err(e) => Err(e),
         };
@@ -44,9 +50,16 @@ impl Connection {
     }
 
     pub fn send_command(&self, command: &str) -> std::io::Result<()> {
-        let mut stream = self.writer.lock().unwrap();
-        writeln!(stream, "{}", command)?;
+        let mut stream = self
+            .writer
+            .lock()
+            .map_err(|_| std::io::Error::other("Connection lock poisoned"))?;
+        writeln!(stream, "{command}")?;
         stream.flush()?;
         Ok(())
     }
+}
+
+fn trim_line(line: &str) -> String {
+    line.trim_end_matches(['\r', '\n']).to_string()
 }

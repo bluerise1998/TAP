@@ -4,10 +4,11 @@ use crossterm::{
     terminal::{self, ClearType},
 };
 use std::io::{Result, Write};
+use tap_client_core::{MessageKind, ServerMessage};
 
-pub fn print_server_message(msg: &str) -> Result<()> {
+pub fn print_server_message(msg: &ServerMessage) -> Result<()> {
     let mut stdout = std::io::stdout();
-    let trimmed = msg.trim();
+    let trimmed = msg.line().trim();
 
     if trimmed.is_empty() {
         return Ok(());
@@ -21,7 +22,7 @@ pub fn print_server_message(msg: &str) -> Result<()> {
     )?;
 
     // Color-code different message types
-    if trimmed.starts_with("OK") {
+    if msg.kind() == MessageKind::Ok {
         execute!(
             stdout,
             SetForegroundColor(Color::Green),
@@ -29,7 +30,7 @@ pub fn print_server_message(msg: &str) -> Result<()> {
             ResetColor,
             Print("\r\n")
         )?;
-    } else if trimmed.starts_with("ERR") {
+    } else if msg.kind() == MessageKind::Err {
         execute!(
             stdout,
             SetForegroundColor(Color::Red),
@@ -37,7 +38,7 @@ pub fn print_server_message(msg: &str) -> Result<()> {
             ResetColor,
             Print("\r\n")
         )?;
-    } else if trimmed.starts_with("EVT") {
+    } else if msg.kind() == MessageKind::Event {
         execute!(
             stdout,
             SetForegroundColor(Color::Yellow),

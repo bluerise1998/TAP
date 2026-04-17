@@ -4,5 +4,6 @@ members = [
     "server",
     "cli-client",
     "gui-client",
+    "client-core",
 ]
 resolver = "2"

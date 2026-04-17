@@ -5,6 +5,5 @@ edition = "2024"
 
 [dependencies]
 clap = { version = "4.6.0", features = ["derive"] }
-tap-common = { path = "../common" }
-tokio = { version = "1", features = ["full"] }
 crossterm = "0.27"
+tap-client-core = { path = "../client-core" }

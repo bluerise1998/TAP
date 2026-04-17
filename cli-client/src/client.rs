@@ -1,44 +1,30 @@
-use crate::network::Connection;
 use crate::ui::{InputBuffer, KeyAction, Terminal, print_help, print_server_message};
 use crossterm::{
     execute,
     style::{Color, Print, ResetColor, SetForegroundColor},
 };
 use std::time::Duration;
+use tap_client_core::Session;
 
 type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 
 pub struct Client {
-    connection: Connection,
+    session: Session,
     input: InputBuffer,
 }
 
 impl Client {
     pub fn connect(addr: &str, username: &str) -> Result<Self> {
         println!("Connecting to {}...", addr);
-
-        let mut connection = Connection::new(addr)?;
-
-        // Read initial greeting
-        let greeting = connection.read_line()?;
-        println!("{}", greeting.trim());
-
-        // Send CONNECT command
-        connection.send_command(&format!("CONNECT {}", username))?;
-
-        // Read connection response
-        let response = connection.read_line()?;
-        println!("{}", response.trim());
-
-        if !response.starts_with("OK") {
-            return Err("Connection failed".into());
-        }
+        let (session, connect_info) = Session::connect(addr, username)?;
+        println!("{}", connect_info.greeting.line());
+        println!("{}", connect_info.response.line());
 
         println!("\n=== Connected as {} ===", username);
         println!("Type commands (or 'help' for list, 'QUIT' to exit)\n");
 
         Ok(Self {
-            connection,
+            session,
             input: InputBuffer::new(),
         })
     }
@@ -56,9 +42,9 @@ impl Client {
 
         loop {
             // Check for server messages
-            match self.connection.read_line_nonblocking() {
-                Ok(Some(line)) => {
-                    print_server_message(&line)?;
+            match self.session.read_message_nonblocking() {
+                Ok(Some(message)) => {
+                    print_server_message(&message)?;
                 }
                 Ok(None) => {
                     // No data available
@@ -99,13 +85,13 @@ impl Client {
         let mut stdout = std::io::stdout();
 
         // Handle client-side commands
-        if command.to_uppercase().as_str() == "HELP" {
+        if command.eq_ignore_ascii_case("help") {
             print_help()?;
             return Ok(true);
         }
 
         // Send command to server
-        if let Err(e) = self.connection.send_command(command) {
+        if let Err(e) = self.session.send_command(command) {
             execute!(
                 stdout,
                 SetForegroundColor(Color::Red),
@@ -117,7 +103,7 @@ impl Client {
         }
 
         // Check if QUIT command
-        if command.to_uppercase() == "QUIT" {
+        if command.eq_ignore_ascii_case("quit") {
             std::thread::sleep(Duration::from_millis(100));
             return Ok(false);
         }
