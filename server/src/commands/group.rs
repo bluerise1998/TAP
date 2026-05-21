@@ -24,6 +24,7 @@ pub async fn handle_group(
                     "ERR 402 ALREADY_IN_GROUP\n".to_string()
                 } else {
                     player.group_id = Some(username.to_string());
+                    tracing::info!(player = %username, group_id = %username, "Group created");
                     format!("OK group={username}\n")
                 }
             };
@@ -57,6 +58,7 @@ pub async fn handle_group(
                     send_response(write_half, msg).await;
                 }
                 InviteResult::Ok => {
+                    tracing::info!(leader = %username, target = %target, "Group invitation sent");
                     broadcast(
                         &sender,
                         GameEvent::GroupInvite {
@@ -107,6 +109,7 @@ pub async fn handle_group(
                     send_response(write_half, msg).await;
                 }
                 JoinResult::Ok(group_id) => {
+                    tracing::info!(player = %username, group_id = %group_id, "Player joined group");
                     broadcast(
                         &sender,
                         GameEvent::GroupJoin {
@@ -142,6 +145,7 @@ pub async fn handle_group(
                     send_response(write_half, msg).await;
                 }
                 LeaveResult::Ok(group_id) => {
+                    tracing::info!(player = %username, group_id = %group_id, "Player left group");
                     broadcast(
                         &sender,
                         GameEvent::GroupLeave {

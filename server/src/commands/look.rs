@@ -1,4 +1,3 @@
-use std::collections::HashMap;
 use std::sync::Arc;
 use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
@@ -47,11 +46,11 @@ pub async fn handle_look(
         .map(|(key, _)| format!("npc.{key}"))
         .collect();
 
-    let exits: HashMap<String, String> = room_data
+    let exits = room_data
         .exits
         .iter()
         .map(|(key, value)| (key.clone(), format!("loc.{value}")))
-        .collect();
+        .collect::<std::collections::HashMap<_, _>>();
 
     let json = serde_json::json!({
         "room": {

@@ -9,13 +9,17 @@ use crate::world::World;
 use std::net::SocketAddr;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
-use tap_common::{Command, Response, parse_command};
+use tap_common::{Command, parse_command};
 use tokio::io::BufReader;
 use tokio::net::TcpStream;
 use tokio::net::tcp::WriteHalf;
 use tokio::sync::RwLock;
 use tokio::sync::broadcast::Receiver;
 
+#[tracing::instrument(
+    skip(write_half, the_world, shared_player, sender),
+    fields(player = %username, command = %line)
+)]
 async fn process_command(
     line: &str,
     write_half: &mut WriteHalf<'_>,
@@ -101,19 +105,19 @@ async fn process_command(
             Command::Group(action) => {
                 handle_group(shared_player, username, write_half, sender, action).await
             }
-            _ => {
-                let response = Response::Err(400, "not implemented".to_string());
-                let text = format!("{response}");
-                tracing::warn!(player = %username, command = %line, "Unimplemented command attempted");
-                if !send_response(write_half, &text).await {
-                    return false;
-                }
+            Command::Connect(_) => {
+                send_response(write_half, "ERR 400 ALREADY_CONNECTED\n").await;
                 true
             }
         },
         Err(err) => {
             tracing::warn!(player = %username, input = %line, error = %err, "Invalid command received");
-            if !send_response(write_half, &err).await {
+            let response = if err.starts_with("ERR ") {
+                err
+            } else {
+                "ERR 400 MALFORMED_COMMAND\n".to_string()
+            };
+            if !send_response(write_half, &response).await {
                 return false;
             }
             true
@@ -133,6 +137,7 @@ async fn first_connect(
         }
         match parse_command(line) {
             Ok(Command::Connect(username)) => {
+                tracing::info!(requested_username = %username, "CONNECT command received");
                 let mut access_player = shared_player.write().await;
                 if access_player.contains_key(&username) {
                     send_response(write_half, "ERR 201 NAME_IN_USE\n").await;
@@ -146,6 +151,7 @@ async fn first_connect(
                 return Some(username);
             }
             _ => {
+                tracing::warn!(input = %line.trim_end_matches('\n'), "Client sent command before CONNECT");
                 if !send_response(write_half, "ERR 400 CONNECT_FIRST\n").await {
                     return None;
                 }
@@ -281,7 +287,10 @@ pub async fn handle_client(
     let username =
         match first_connect(&mut line, &mut reader, &mut write_half, &shared_player).await {
             Some(name) => name,
-            None => return,
+            None => {
+                tracing::info!(ip = %addr, "Client disconnected before completing CONNECT");
+                return;
+            }
         };
     tracing::info!(ip = %addr, player = %username, "Player connected");
 

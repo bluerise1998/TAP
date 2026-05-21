@@ -1,4 +1,4 @@
-use crate::ui::{InputBuffer, KeyAction, Terminal, print_help, print_server_message};
+use crate::ui::{InputBuffer, KeyAction, print_help, print_server_message};
 use crossterm::{
     execute,
     style::{Color, Print, ResetColor, SetForegroundColor},
@@ -11,10 +11,11 @@ type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
 pub struct Client {
     session: Session,
     input: InputBuffer,
+    pretty_look: bool,
 }
 
 impl Client {
-    pub fn connect(addr: &str, username: &str) -> Result<Self> {
+    pub fn connect(addr: &str, username: &str, pretty_look: bool) -> Result<Self> {
         println!("Connecting to {}...", addr);
         let (session, connect_info) = Session::connect(addr, username)?;
         println!("{}", connect_info.greeting.line());
@@ -26,13 +27,12 @@ impl Client {
         Ok(Self {
             session,
             input: InputBuffer::new(),
+            pretty_look,
         })
     }
 
     pub fn run(&mut self) -> Result<()> {
-        Terminal::enable_raw_mode()?;
         let result = self.event_loop();
-        Terminal::disable_raw_mode()?;
         println!("\nDisconnected.");
         result
     }
@@ -44,7 +44,7 @@ impl Client {
             // Check for server messages
             match self.session.read_message_nonblocking() {
                 Ok(Some(message)) => {
-                    print_server_message(&message)?;
+                    print_server_message(&message, self.pretty_look)?;
                 }
                 Ok(None) => {
                     // No data available

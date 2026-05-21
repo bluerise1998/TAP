@@ -1,19 +1,25 @@
-use crossterm::{
-    cursor,
-    event::{self, Event, KeyCode, KeyEvent, KeyModifiers},
-    execute,
-    style::Print,
-};
+use rustyline::completion::{Completer, Pair};
+use rustyline::error::ReadlineError;
+use rustyline::highlight::Highlighter;
+use rustyline::hint::Hinter;
+use rustyline::history::DefaultHistory;
+use rustyline::validate::Validator;
+use rustyline::{Context, Editor, Helper};
 use std::io::Result;
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::Duration;
 
-const STATIC_COMMANDS: &[&str] = &[
+const COMPLETIONS: &[&str] = &[
     "LOOK",
     "STATUS",
     "INVENTORY",
     "WHO",
     "QUESTS",
     "MOVE ",
+    "MOVE north",
+    "MOVE south",
+    "MOVE east",
+    "MOVE west",
     "TAKE ",
     "DROP ",
     "TALK ",
@@ -30,183 +36,56 @@ const STATIC_COMMANDS: &[&str] = &[
     "HELP",
 ];
 
-pub struct History {
-    commands: Vec<String>,
-    cursor: Option<usize>,
-    draft: Option<String>,
-}
+#[derive(Default)]
+struct CommandHelper;
 
-impl History {
-    pub fn new() -> Self {
-        Self {
-            commands: Vec::new(),
-            cursor: None,
-            draft: None,
-        }
-    }
+impl Completer for CommandHelper {
+    type Candidate = Pair;
 
-    pub fn push_command(&mut self, command: String) {
-        if command.is_empty() {
-            return;
-        }
-        self.commands.push(command);
-        self.reset_navigation();
-    }
-
-    pub fn reset_navigation(&mut self) {
-        self.cursor = None;
-        self.draft = None;
-    }
-
-    pub fn older(&mut self, current_buffer: &str) -> Option<String> {
-        if self.commands.is_empty() {
-            return None;
-        }
-
-        match self.cursor {
-            None => {
-                self.draft = Some(current_buffer.to_string());
-                self.cursor = Some(self.commands.len() - 1);
-            }
-            Some(index) if index > 0 => {
-                self.cursor = Some(index - 1);
-            }
-            Some(_) => {}
-        }
-
-        self.cursor.map(|index| self.commands[index].clone())
-    }
-
-    pub fn newer(&mut self) -> Option<String> {
-        let index = self.cursor?;
-        if index + 1 < self.commands.len() {
-            self.cursor = Some(index + 1);
-            return Some(self.commands[index + 1].clone());
-        }
-
-        self.cursor = None;
-        Some(self.draft.take().unwrap_or_default())
+    fn complete(
+        &self,
+        line: &str,
+        pos: usize,
+        _ctx: &Context<'_>,
+    ) -> rustyline::Result<(usize, Vec<Pair>)> {
+        let prefix = line[..pos].to_ascii_uppercase();
+        let matches = COMPLETIONS
+            .iter()
+            .filter(|cmd| cmd.starts_with(&prefix))
+            .map(|cmd| Pair {
+                display: (*cmd).to_string(),
+                replacement: (*cmd).to_string(),
+            })
+            .collect::<Vec<_>>();
+        Ok((0, matches))
     }
 }
+
+impl Hinter for CommandHelper {
+    type Hint = String;
+}
+
+impl Highlighter for CommandHelper {}
+impl Validator for CommandHelper {}
+impl Helper for CommandHelper {}
 
 pub struct InputBuffer {
-    buffer: String,
-    history: History,
+    receiver: Receiver<KeyAction>,
 }
 
 impl InputBuffer {
     pub fn new() -> Self {
-        Self {
-            buffer: String::new(),
-            history: History::new(),
-        }
-    }
-
-    pub fn handle_key_event(
-        &mut self,
-        code: KeyCode,
-        modifiers: KeyModifiers,
-    ) -> Result<KeyAction> {
-        let mut stdout = std::io::stdout();
-
-        match code {
-            KeyCode::Char('c') if modifiers.contains(KeyModifiers::CONTROL) => {
-                execute!(stdout, Print("\r\n"))?;
-                Ok(KeyAction::Quit)
-            }
-            KeyCode::Char(c)
-                if modifiers.contains(KeyModifiers::CONTROL) && matches!(c, 'w' | 'W') =>
-            {
-                let old = self.buffer.clone();
-                self.delete_previous_word();
-                self.history.reset_navigation();
-                redraw_buffer(&mut stdout, &old, &self.buffer)?;
-                Ok(KeyAction::Continue)
-            }
-            KeyCode::Tab => {
-                if let Some(completion) = completion_for(&self.buffer) {
-                    let old = std::mem::take(&mut self.buffer);
-                    self.buffer = completion.to_string();
-                    self.history.reset_navigation();
-                    redraw_buffer(&mut stdout, &old, &self.buffer)?;
-                }
-                Ok(KeyAction::Continue)
-            }
-            KeyCode::Up => {
-                let old = self.buffer.clone();
-                if let Some(previous) = self.history.older(&self.buffer) {
-                    self.buffer = previous;
-                    redraw_buffer(&mut stdout, &old, &self.buffer)?;
-                }
-                Ok(KeyAction::Continue)
-            }
-            KeyCode::Down => {
-                let old = self.buffer.clone();
-                if let Some(next) = self.history.newer() {
-                    self.buffer = next;
-                    redraw_buffer(&mut stdout, &old, &self.buffer)?;
-                }
-                Ok(KeyAction::Continue)
-            }
-            KeyCode::Char(c) => {
-                self.buffer.push(c);
-                self.history.reset_navigation();
-                execute!(stdout, Print(c))?;
-                Ok(KeyAction::Continue)
-            }
-            KeyCode::Backspace => {
-                if !self.buffer.is_empty() {
-                    self.buffer.pop();
-                    self.history.reset_navigation();
-                    execute!(stdout, cursor::MoveLeft(1), Print(" "), cursor::MoveLeft(1))?;
-                }
-                Ok(KeyAction::Continue)
-            }
-            KeyCode::Enter => {
-                execute!(stdout, Print("\r\n"))?;
-                let command = self.buffer.trim().to_string();
-                if !command.is_empty() {
-                    self.history.push_command(command.clone());
-                }
-                self.buffer.clear();
-                self.history.reset_navigation();
-
-                if command.is_empty() {
-                    Ok(KeyAction::Continue)
-                } else {
-                    Ok(KeyAction::Command(command))
-                }
-            }
-            _ => Ok(KeyAction::Continue),
-        }
-    }
-
-    fn delete_previous_word(&mut self) {
-        let trimmed_end = self.buffer.trim_end_matches(char::is_whitespace).len();
-        let mut start = trimmed_end;
-        while start > 0 {
-            let mut prev = start - 1;
-            while !self.buffer.is_char_boundary(prev) {
-                prev -= 1;
-            }
-            let ch = self.buffer[prev..start].chars().next().unwrap_or_default();
-            if ch.is_whitespace() {
-                break;
-            }
-            start = prev;
-        }
-        self.buffer.truncate(start);
+        let (sender, receiver) = mpsc::channel();
+        std::thread::spawn(move || run_input_loop(sender));
+        Self { receiver }
     }
 
     pub fn poll_input(&mut self, timeout: Duration) -> Result<Option<KeyAction>> {
-        if event::poll(timeout)?
-            && let Event::Key(KeyEvent {
-                code, modifiers, ..
-            }) = event::read()?
-        {
-            return Ok(Some(self.handle_key_event(code, modifiers)?));
+        match self.receiver.recv_timeout(timeout) {
+            Ok(action) => Ok(Some(action)),
+            Err(RecvTimeoutError::Timeout) => Ok(None),
+            Err(RecvTimeoutError::Disconnected) => Ok(Some(KeyAction::Quit)),
         }
-        Ok(None)
     }
 }
 
@@ -216,21 +95,38 @@ pub enum KeyAction {
     Quit,
 }
 
-fn completion_for(buffer: &str) -> Option<&'static str> {
-    if buffer.is_empty() {
-        return None;
-    }
-    let prefix = buffer.to_ascii_uppercase();
-    STATIC_COMMANDS
-        .iter()
-        .copied()
-        .find(|cmd| cmd.starts_with(&prefix))
-}
+fn run_input_loop(sender: Sender<KeyAction>) {
+    let mut editor = match Editor::<CommandHelper, DefaultHistory>::new() {
+        Ok(editor) => editor,
+        Err(_) => {
+            let _ = sender.send(KeyAction::Quit);
+            return;
+        }
+    };
+    editor.set_helper(Some(CommandHelper));
 
-fn redraw_buffer(stdout: &mut std::io::Stdout, old: &str, new: &str) -> Result<()> {
-    for _ in 0..old.chars().count() {
-        execute!(stdout, cursor::MoveLeft(1), Print(" "), cursor::MoveLeft(1))?;
+    loop {
+        let line = editor.readline("> ");
+        match line {
+            Ok(command) => {
+                let command = command.trim().to_string();
+                if command.is_empty() {
+                    let _ = sender.send(KeyAction::Continue);
+                    continue;
+                }
+                let _ = editor.add_history_entry(command.as_str());
+                if sender.send(KeyAction::Command(command)).is_err() {
+                    return;
+                }
+            }
+            Err(ReadlineError::Interrupted) | Err(ReadlineError::Eof) => {
+                let _ = sender.send(KeyAction::Quit);
+                return;
+            }
+            Err(_) => {
+                let _ = sender.send(KeyAction::Quit);
+                return;
+            }
+        }
     }
-    execute!(stdout, Print(new))?;
-    Ok(())
 }

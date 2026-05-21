@@ -45,6 +45,6 @@ pub type EventSender = Sender<GameEvent>;
 
 pub fn broadcast(sender: &EventSender, event: GameEvent) {
     if let Err(e) = sender.send(event) {
-        println!("No receiver listening: {e}");
+        tracing::debug!(error = %e, "No receiver currently listening for broadcast event");
     }
 }

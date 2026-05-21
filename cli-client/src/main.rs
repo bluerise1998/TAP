@@ -12,8 +12,9 @@ fn main() -> Result<()> {
     let args = Args::parse();
     let addr = args.get_address();
     let username = args.get_username()?;
+    let pretty_look = !args.strict_rfc;
 
-    let mut client = Client::connect(&addr, &username)?;
+    let mut client = Client::connect(&addr, &username, pretty_look)?;
     client.run()?;
 
     Ok(())

@@ -17,7 +17,7 @@ pub async fn handle_talk(
     let npc = match world.npcs.get(npc_name) {
         Some(npc) => npc,
         None => {
-            send_response(write_half, "ERR 404 npc not found\n").await;
+            send_response(write_half, "ERR 404 NPC_NOT_FOUND\n").await;
             return true;
         }
     };
@@ -26,6 +26,7 @@ pub async fn handle_talk(
         None => return true,
     };
     if npc.location == player.room {
+        tracing::info!(player = %username, npc = %npc_name, "NPC dialogue requested");
         let json = serde_json::json!({
             "npc": npc.name,
             "dialogue": npc.dialogue
@@ -34,7 +35,7 @@ pub async fn handle_talk(
         let text = format!("OK {}\n", json);
         send_response(write_half, &text).await;
     } else {
-        send_response(write_half, "ERR 404 npc not in room\n").await;
+        send_response(write_half, "ERR 404 NPC_NOT_FOUND\n").await;
     }
     true
 }

@@ -17,7 +17,7 @@ pub async fn handle_quests(
     };
 
     if player.quest.is_empty() {
-        send_response(write_half, "ERR 406 NO_QUESTS\n").await;
+        send_response(write_half, "OK []\n").await;
         return true;
     }
 
@@ -53,18 +53,18 @@ pub async fn handle_quest(
     let npc = match world.npcs.get(&npc_name) {
         Some(npc) => npc,
         None => {
-            send_response(write_half, "ERR 404 npc not found\n").await;
+            send_response(write_half, "ERR 404 NPC_NOT_FOUND\n").await;
             return true;
         }
     };
 
     if npc.location != player.room {
-        send_response(write_half, "ERR 404 npc not in room\n").await;
+        send_response(write_half, "ERR 404 NPC_NOT_FOUND\n").await;
         return true;
     }
 
     if npc.role != "quest_giver" {
-        send_response(write_half, "ERR 400 not a quest giver\n").await;
+        send_response(write_half, "ERR 406 NO_QUEST_AVAILABLE\n").await;
         return true;
     }
 
@@ -73,7 +73,7 @@ pub async fn handle_quest(
     let (quest_id, quest) = match found_quest {
         Some((id, q)) => (id, q),
         None => {
-            send_response(write_half, "ERR 404 no quest available\n").await;
+            send_response(write_half, "ERR 406 NO_QUEST_AVAILABLE\n").await;
             return true;
         }
     };
@@ -97,14 +97,20 @@ pub async fn handle_quest(
                      "Player completed quest");
                 send_response(write_half, &format!("OK completed={}\n", quest_id)).await;
             } else {
-                send_response(write_half, "ERR 400 objective not met\n").await;
+                tracing::warn!(
+                    player = %username,
+                    quest = %quest_id,
+                    objective = %quest.objective,
+                    "Quest objective not met"
+                );
+                send_response(write_half, "ERR 400 OBJECTIVE_NOT_MET\n").await;
             }
         }
         Some("completed") => {
-            send_response(write_half, "ERR 406 quest already completed\n").await;
+            send_response(write_half, "ERR 406 NO_QUEST_AVAILABLE\n").await;
         }
         _ => {
-            send_response(write_half, "ERR 400 unknown quest state\n").await;
+            send_response(write_half, "ERR 400 UNKNOWN_QUEST_STATE\n").await;
         }
     }
 

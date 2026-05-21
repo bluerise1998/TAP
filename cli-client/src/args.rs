@@ -1,5 +1,7 @@
 use clap::Parser;
-use std::io::{Write, stdin, stdout};
+use rustyline::DefaultEditor;
+use rustyline::error::ReadlineError;
+use std::io::{Error, ErrorKind};
 
 #[derive(Parser, Debug)]
 #[command(version, about, long_about = None)]
@@ -14,6 +16,10 @@ pub struct Args {
     /// Username to connect with
     #[arg(short, long)]
     pub username: Option<String>,
+
+    /// Disable LOOK pretty rendering and print raw RFC responses
+    #[arg(long)]
+    pub strict_rfc: bool,
 }
 
 impl Args {
@@ -36,9 +42,18 @@ impl Args {
 }
 
 fn prompt_username() -> std::io::Result<String> {
-    print!("Enter username: ");
-    stdout().flush()?;
-    let mut username = String::new();
-    stdin().read_line(&mut username)?;
-    Ok(username.trim().to_string())
+    let mut editor = DefaultEditor::new()
+        .map_err(|err| Error::other(format!("failed to initialize username prompt: {err}")))?;
+    match editor.readline("Enter username: ") {
+        Ok(username) => Ok(username.trim().to_string()),
+        Err(ReadlineError::Interrupted) => Err(Error::new(
+            ErrorKind::Interrupted,
+            "username prompt interrupted",
+        )),
+        Err(ReadlineError::Eof) => Err(Error::new(
+            ErrorKind::UnexpectedEof,
+            "username prompt cancelled",
+        )),
+        Err(err) => Err(Error::other(format!("failed to read username: {err}"))),
+    }
 }

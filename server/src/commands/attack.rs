@@ -23,13 +23,21 @@ pub async fn handle_attack(
     let npc = match world.npcs.get_mut(&npc_name) {
         Some(npc) => npc,
         None => {
-            send_response(write_half, "ERR 404 npc not found\n").await;
+            send_response(write_half, "ERR 404 NPC_NOT_FOUND\n").await;
             return true;
         }
     };
     if player.room == npc.location && npc.hostile {
+        tracing::info!(
+            player = %username,
+            npc = %npc_name,
+            player_hp = player.hp,
+            npc_hp = npc.hp,
+            "Combat attack started"
+        );
         if npc.hp <= player.attack {
             npc.hp = 0;
+            tracing::info!(player = %username, npc = %npc_name, "NPC killed");
             send_response(write_half, &format!("OK {} is dead\n", npc.name)).await;
             broadcast(
                 &sender,
@@ -40,7 +48,14 @@ pub async fn handle_attack(
                 },
             );
         } else {
-            npc.hp = npc.hp - player.attack;
+            npc.hp -= player.attack;
+            tracing::info!(
+                player = %username,
+                npc = %npc_name,
+                damage = player.attack,
+                npc_hp = npc.hp,
+                "Player dealt damage"
+            );
             broadcast(
                 &sender,
                 GameEvent::ChatRoom {
@@ -61,6 +76,13 @@ pub async fn handle_attack(
                 .await;
                 player.hp = 50;
                 player.room = "square".to_string();
+                tracing::warn!(
+                    player = %username,
+                    npc = %npc_name,
+                    respawn_room = %player.room,
+                    hp_after_respawn = player.hp,
+                    "Player died and respawned"
+                );
                 broadcast(
                     &sender,
                     GameEvent::ChatRoom {
@@ -70,7 +92,14 @@ pub async fn handle_attack(
                     },
                 );
             } else {
-                player.hp = player.hp - npc.attack;
+                player.hp -= npc.attack;
+                tracing::info!(
+                    player = %username,
+                    npc = %npc_name,
+                    damage = npc.attack,
+                    player_hp = player.hp,
+                    "NPC counter-attacked"
+                );
                 send_response(
                     write_half,
                     &format!("OK {} deals {} damage to you\n", npc.name, npc.attack),
@@ -79,13 +108,9 @@ pub async fn handle_attack(
             }
         }
     } else if !npc.hostile {
-        send_response(
-            write_half,
-            &format!("ERR 400 {} is not hostile\n", npc.name),
-        )
-        .await;
+        send_response(write_half, "ERR 405 NPC_NOT_HOSTILE\n").await;
     } else {
-        send_response(write_half, "ERR 404 npc not in room\n").await;
+        send_response(write_half, "ERR 404 NPC_NOT_FOUND\n").await;
     }
     true
 }

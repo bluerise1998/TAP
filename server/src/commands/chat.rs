@@ -19,6 +19,7 @@ pub async fn handle_chat(
     };
     match chatscope {
         ChatScope::Global => {
+            tracing::info!(player = %username, scope = "GLOBAL", "Broadcasting global chat");
             let event = GameEvent::ChatGlobal {
                 username: username.to_string(),
                 message,
@@ -28,10 +29,11 @@ pub async fn handle_chat(
             send_response(write_half, "OK\n").await;
         }
         ChatScope::Room => {
+            tracing::info!(player = %username, room = %player.room, scope = "ROOM", "Broadcasting room chat");
             let event = GameEvent::ChatRoom {
                 username: username.to_string(),
                 room_id: player.room.clone(),
-                message: message,
+                message,
             };
             drop(players);
             broadcast(&sender, event);
@@ -46,6 +48,7 @@ pub async fn handle_chat(
                     return true;
                 }
             };
+            tracing::info!(player = %username, group_id = %group_id, scope = "GROUP", "Broadcasting group chat");
             let event = GameEvent::ChatGroup {
                 group_id,
                 username: username.to_string(),

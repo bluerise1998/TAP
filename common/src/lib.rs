@@ -56,28 +56,13 @@ pub enum Event {
     PlayerCounter(u32),
 }
 
-const HELP_TEXT: &str = "Available Format:\n
-        CONNECT 'USERNAME'\n
-        LOOK\n
-        STATUS\n
-        QUESTS\n
-        INVENTORY\n
-        WHO\n
-        QUIT\n
-        MOVE NORTH - MOVE EAST - MOVE WEST - MOVE SOUTH\n
-        TAKE 'item'\n
-        DROP 'item'\n
-        TALK 'npc-name'\n
-        ATTACK 'npc-name'\n
-        QUEST 'npc-name'\n
-        GROUP CREATE - GROUP LEAVE - GROUP INVITE 'USERNAME' - GROUP JOIN 'USERNAME'\n
-        CHAT GLOBAL 'message'- CHAT ROOM 'message'- CHAT GROUP 'message'\n";
+const MALFORMED_COMMAND_ERR: &str = "ERR 400 MALFORMED_COMMAND\n";
 
 impl fmt::Display for Response {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Response::Ok(data) => write!(f, "OK {}\n", data),
-            Response::Err(code, message) => write!(f, "ERR {} {}\n", code, message),
+            Response::Ok(data) => writeln!(f, "OK {}", data),
+            Response::Err(code, message) => writeln!(f, "ERR {} {}", code, message),
         }
     }
 }
@@ -128,11 +113,11 @@ impl fmt::Display for Event {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Event::GlobalChat(username, message) => {
-                write!(f, "EVT GLOBAL CHAT {} {}\n", username, message)
+                writeln!(f, "EVT GLOBAL CHAT {} {}", username, message)
             }
-            Event::PlayerCounter(count) => write!(f, "EVT STATS players={}\n", count),
-            Event::Room(room_event) => write!(f, "EVT ROOM {}\n", room_event),
-            Event::Group(group_event) => write!(f, "EVT GROUP {}\n", group_event),
+            Event::PlayerCounter(count) => writeln!(f, "EVT STATS players={}", count),
+            Event::Room(room_event) => writeln!(f, "EVT ROOM {}", room_event),
+            Event::Group(group_event) => writeln!(f, "EVT GROUP {}", group_event),
         }
     }
 }
@@ -140,73 +125,98 @@ impl fmt::Display for Event {
 impl fmt::Display for Command {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            Command::Connect(username) => write!(f, "CONNECT {}\n", username),
-            Command::Look => write!(f, "LOOK\n"),
-            Command::Move(direction) => write!(f, "MOVE {}\n", direction),
-            Command::Quit => write!(f, "QUIT\n"),
-            Command::Chat(scope, message) => write!(f, "CHAT {} {}\n", scope, message),
-            Command::Who => write!(f, "WHO\n"),
-            Command::Group(event) => write!(f, "GROUP {}\n", event),
-            Command::Take(item) => write!(f, "TAKE {}\n", item),
-            Command::Drop(item) => write!(f, "DROP {}\n", item),
-            Command::Inventory => write!(f, "INVENTORY\n"),
-            Command::Talk(npc_name) => write!(f, "TALK {}\n", npc_name),
-            Command::Attack(npc_name) => write!(f, "ATTACK {}\n", npc_name),
-            Command::Status => write!(f, "STATUS\n"),
-            Command::Quest(npc_name) => write!(f, "QUEST {}\n", npc_name),
-            Command::Quests => write!(f, "QUESTS\n"),
+            Command::Connect(username) => writeln!(f, "CONNECT {}", username),
+            Command::Look => writeln!(f, "LOOK"),
+            Command::Move(direction) => writeln!(f, "MOVE {}", direction),
+            Command::Quit => writeln!(f, "QUIT"),
+            Command::Chat(scope, message) => writeln!(f, "CHAT {} {}", scope, message),
+            Command::Who => writeln!(f, "WHO"),
+            Command::Group(event) => writeln!(f, "GROUP {}", event),
+            Command::Take(item) => writeln!(f, "TAKE {}", item),
+            Command::Drop(item) => writeln!(f, "DROP {}", item),
+            Command::Inventory => writeln!(f, "INVENTORY"),
+            Command::Talk(npc_name) => writeln!(f, "TALK {}", npc_name),
+            Command::Attack(npc_name) => writeln!(f, "ATTACK {}", npc_name),
+            Command::Status => writeln!(f, "STATUS"),
+            Command::Quest(npc_name) => writeln!(f, "QUEST {}", npc_name),
+            Command::Quests => writeln!(f, "QUESTS"),
         }
     }
 }
 
 fn parse_single_arg(
     parts: &[&str],
-    message: &str,
+    _message: &str,
     command: fn(String) -> Command,
 ) -> Result<Command, String> {
-    let args = parts.get(1).ok_or(message.to_string())?;
+    let args = parts
+        .get(1)
+        .ok_or(MALFORMED_COMMAND_ERR.to_string())?
+        .trim();
+    if args.is_empty() {
+        return Err(MALFORMED_COMMAND_ERR.to_string());
+    }
     Ok(command(args.to_string()))
 }
 
 fn parse_chat(parts: &[&str]) -> Result<Command, String> {
-    let error_message =
-        "Format:\nCHAT GLOBAL 'message'- CHAT ROOM 'message'- CHAT GROUP 'message'\n";
-    let args = parts.get(1).ok_or(error_message.to_string())?;
+    let args = parts
+        .get(1)
+        .ok_or(MALFORMED_COMMAND_ERR.to_string())?
+        .trim_start();
     let chat_parts: Vec<&str> = args.splitn(2, ' ').collect();
-    let scope = match chat_parts[0] {
+    let scope = match chat_parts[0].to_ascii_uppercase().as_str() {
         "GLOBAL" => ChatScope::Global,
         "ROOM" => ChatScope::Room,
         "GROUP" => ChatScope::Group,
-        _ => return Err(error_message.to_string()),
+        _ => return Err(MALFORMED_COMMAND_ERR.to_string()),
     };
-    let chat = chat_parts.get(1).ok_or(error_message.to_string())?;
+    let chat = chat_parts
+        .get(1)
+        .ok_or(MALFORMED_COMMAND_ERR.to_string())?
+        .trim();
+    if chat.is_empty() {
+        return Err(MALFORMED_COMMAND_ERR.to_string());
+    }
     Ok(Command::Chat(scope, chat.to_string()))
 }
 
 fn parse_group(parts: &[&str]) -> Result<Command, String> {
-    let error_message = "Format:\nGROUP CREATE - GROUP LEAVE - GROUP INVITE 'USERNAME'
-     - GROUP JOIN 'USERNAME'\n";
-    let name = parts.get(1).ok_or(error_message.to_string())?;
+    let name = parts
+        .get(1)
+        .ok_or(MALFORMED_COMMAND_ERR.to_string())?
+        .trim_start();
     let args: Vec<&str> = name.splitn(2, ' ').collect();
-    let group = match args[0] {
+    let group = match args[0].to_ascii_uppercase().as_str() {
         "CREATE" => GroupAction::Create,
         "LEAVE" => GroupAction::Leave,
         "INVITE" => {
-            let username = args.get(1).ok_or(error_message.to_string())?;
+            let username = args.get(1).ok_or(MALFORMED_COMMAND_ERR.to_string())?.trim();
+            if username.is_empty() {
+                return Err(MALFORMED_COMMAND_ERR.to_string());
+            }
             GroupAction::Invite(username.to_string())
         }
         "JOIN" => {
-            let username = args.get(1).ok_or(error_message.to_string())?;
+            let username = args.get(1).ok_or(MALFORMED_COMMAND_ERR.to_string())?.trim();
+            if username.is_empty() {
+                return Err(MALFORMED_COMMAND_ERR.to_string());
+            }
             GroupAction::Join(username.to_string())
         }
-        _ => return Err(error_message.to_string()),
+        _ => return Err(MALFORMED_COMMAND_ERR.to_string()),
     };
     Ok(Command::Group(group))
 }
 
 pub fn parse_command(input: &str) -> Result<Command, String> {
     let parts: Vec<&str> = input.trim().splitn(2, ' ').collect();
-    match parts[0] {
+    let command = parts
+        .first()
+        .copied()
+        .unwrap_or_default()
+        .to_ascii_uppercase();
+    match command.as_str() {
         "CONNECT" => parse_single_arg(&parts, "Format:\nCONNECT 'USERNAME'\n", Command::Connect),
         "QUIT" => Ok(Command::Quit),
         "LOOK" => Ok(Command::Look),
@@ -215,7 +225,7 @@ pub fn parse_command(input: &str) -> Result<Command, String> {
         "MOVE" => parse_single_arg(
             &parts,
             "Format:\nMOVE NORTH|EAST|WEST|SOUTH\n",
-            Command::Move,
+            |direction| Command::Move(direction.to_ascii_lowercase()),
         ),
         "TAKE" => parse_single_arg(&parts, "Format:\nTAKE 'item'\n", Command::Take),
         "DROP" => parse_single_arg(&parts, "Format:\nDROP 'item'\n", Command::Drop),
@@ -226,6 +236,6 @@ pub fn parse_command(input: &str) -> Result<Command, String> {
         "QUESTS" => Ok(Command::Quests),
         "CHAT" => parse_chat(&parts),
         "GROUP" => parse_group(&parts),
-        _ => Err(HELP_TEXT.to_string()),
+        _ => Err(MALFORMED_COMMAND_ERR.to_string()),
     }
 }
